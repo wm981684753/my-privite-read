@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Build outputs (dist 目录用于本地构建，不提交到 Git)
+dist/
+out/
+build/
+release/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Electron (允许 dist 目录下的安装包上传)
+# *.dmg
+# *.app
+# *.exe
+# *.zip
+# *.tar.gz
+
+# Temporary files
+tmp/
+temp/
+*.tmp

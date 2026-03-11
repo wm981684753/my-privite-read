@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>MyPrivateRead</title>
+  <style>
+    :root {
+      --toolbar-height: 51px;
+    }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      overflow: hidden;
+      background: transparent;
+    }
+    
+    .toolbar {
+      display: flex;
+      align-items: center;
+      padding: 8px;
+      background: rgba(240, 240, 240, 0.95);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+      gap: 6px;
+      -webkit-app-region: drag;
+      flex-wrap: wrap;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+
+    .toolbar.hidden {
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .bookmarks {
+      display: flex;
+      gap: 4px;
+      padding: 6px 8px;
+      background: rgba(250, 250, 250, 0.95);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+      overflow-x: auto;
+      white-space: nowrap;
+      -webkit-app-region: drag;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+
+    .bookmarks.hidden {
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .toolbar-toggle {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120px;
+      height: 30px;
+      background: rgba(240, 240, 240, 0.95);
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-top: none;
+      border-radius: 0 0 12px 12px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      z-index: 1000;
+      -webkit-app-region: no-drag;
+      transition: all 0.2s;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .toolbar-toggle:hover {
+      background: rgba(220, 220, 220, 0.98);
+      height: 36px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .toolbar-toggle.visible {
+      display: flex;
+    }
+    
+    .nav-group {
+      display: flex;
+      gap: 4px;
+      -webkit-app-region: no-drag;
+    }
+    
+    .url-group {
+      display: flex;
+      gap: 6px;
+      flex: 1;
+      min-width: 150px;
+      -webkit-app-region: no-drag;
+    }
+    
+    .url-input {
+      flex: 1;
+      min-width: 100px;
+      padding: 5px 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 13px;
+      -webkit-app-region: no-drag;
+    }
+    
+    .url-input:focus {
+      outline: none;
+      border-color: #007AFF;
+    }
+    
+    .btn {
+      padding: 5px 12px;
+      background: #007AFF;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      white-space: nowrap;
+      -webkit-app-region: no-drag;
+    }
+    
+    .btn:hover {
+      background: #0051D5;
+    }
+    
+    .nav-btn {
+      padding: 5px 10px;
+      background: #f0f0f0;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      min-width: 32px;
+      -webkit-app-region: no-drag;
+    }
+    
+    .nav-btn:hover {
+      background: #e0e0e0;
+    }
+    
+    .nav-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    .opacity-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-left: 8px;
+      border-left: 1px solid #ccc;
+      -webkit-app-region: no-drag;
+    }
+    
+    .opacity-control label {
+      font-size: 12px;
+      color: #333;
+      white-space: nowrap;
+    }
+    
+    .opacity-slider {
+      width: 80px;
+      min-width: 60px;
+    }
+    
+    .opacity-value {
+      font-size: 12px;
+      color: #666;
+      min-width: 35px;
+    }
+    
+    @media (max-width: 600px) {
+      .opacity-control label {
+        display: none;
+      }
+      
+      .opacity-slider {
+        width: 60px;
+      }
+    }
+    
+    @media (max-width: 450px) {
+      .toolbar {
+        gap: 4px;
+        padding: 6px;
+      }
+      
+      .nav-btn, .btn, .toggle-btn {
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+      
+      .url-input {
+        font-size: 12px;
+        padding: 4px 8px;
+      }
+      
+      .opacity-value {
+        display: none;
+      }
+    }
+
+    .toggle-btn {
+      padding: 5px 10px;
+      background: #f0f0f0;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      min-width: 32px;
+      -webkit-app-region: no-drag;
+      transition: all 0.2s;
+    }
+
+    .toggle-btn.active {
+      background: #007AFF;
+      color: white;
+      border-color: #007AFF;
+    }
+
+    .toggle-btn:hover {
+      background: #e0e0e0;
+    }
+
+    .toggle-btn.active:hover {
+      background: #0051D5;
+    }
+
+    .more-controls {
+      display: flex;
+      gap: 4px;
+      -webkit-app-region: no-drag;
+    }
+
+    .icon-btn {
+      padding: 5px 8px;
+      background: #f0f0f0;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      min-width: 28px;
+      -webkit-app-region: no-drag;
+      transition: all 0.2s;
+    }
+
+    .icon-btn.active {
+      background: #007AFF;
+      color: white;
+      border-color: #007AFF;
+    }
+
+    .icon-btn:hover {
+      background: #e0e0e0;
+    }
+
+    .icon-btn.active:hover {
+      background: #0051D5;
+    }
+
+    .bookmarks::-webkit-scrollbar {
+      height: 4px;
+    }
+
+    .bookmarks::-webkit-scrollbar-thumb {
+      background: #ccc;
+      border-radius: 2px;
+    }
+
+    .bookmark-btn {
+      padding: 4px 10px;
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      -webkit-app-region: no-drag;
+      transition: all 0.2s;
+    }
+
+    .bookmark-btn:hover {
+      background: #f0f0f0;
+      border-color: #007AFF;
+    }
+
+    .add-bookmark-btn {
+      padding: 4px 10px;
+      background: #007AFF;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      -webkit-app-region: no-drag;
+    }
+
+    .add-bookmark-btn:hover {
+      background: #0051D5;
+    }
+
+    .disguise-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+      color: #24292e;
+      font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+      font-size: 13px;
+      padding: 20px;
+      overflow: auto;
+      display: none;
+      z-index: 9999;
+    }
+
+    .disguise-overlay.active {
+      display: block;
+    }
+
+    .code-header {
+      color: #6a737d;
+      margin-bottom: 20px;
+      font-size: 11px;
+      border-bottom: 1px solid #e1e4e8;
+      padding-bottom: 10px;
+    }
+
+    .code-line {
+      line-height: 1.6;
+      padding: 2px 0;
+    }
+
+    .code-keyword {
+      color: #d73a49;
+    }
+
+    .code-string {
+      color: #032f62;
+    }
+
+    .code-function {
+      color: #6f42c1;
+    }
+
+    .code-comment {
+      color: #6a737d;
+    }
+
+    .blur-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      backdrop-filter: blur(20px);
+      background: rgba(255, 255, 255, 0.8);
+      display: none;
+      z-index: 10000;
+      justify-content: center;
+      align-items: center;
+      font-size: 24px;
+      color: #666;
+    }
+
+    .blur-overlay.active {
+      display: flex;
+    }
+
+    .help-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+      display: none;
+      z-index: 9999;
+      padding: 40px;
+      overflow: auto;
+    }
+
+    .help-overlay.active {
+      display: block;
+    }
+
+    .help-content {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .help-title {
+      text-align: center;
+      color: #333;
+      margin-bottom: 40px;
+      font-size: 32px;
+    }
+
+    .help-section {
+      margin-bottom: 40px;
+    }
+
+    .help-section h3 {
+      font-size: 22px;
+      color: #007AFF;
+      margin-bottom: 20px;
+      border-bottom: 2px solid #007AFF;
+      padding-bottom: 10px;
+    }
+
+    .help-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 15px 0;
+      border-bottom: 1px solid #e0e0e0;
+    }
+
+    .help-item:last-child {
+      border-bottom: none;
+    }
+
+    .help-desc {
+      font-size: 16px;
+      color: #333;
+    }
+
+    .help-key {
+      font-family: monospace;
+      background: #f0f0f0;
+      padding: 8px 16px;
+      border-radius: 6px;
+      color: #007AFF;
+      font-weight: bold;
+    }
+
+    .help-note {
+      text-align: center;
+      margin-top: 40px;
+      color: #999;
+      font-size: 14px;
+    }
+    
+    webview {
+      width: 100%;
+      height: calc(100vh - var(--toolbar-height) - 30px);
+      border: none;
+      transition: height 0.3s ease;
+      position: relative;
+      z-index: 0;
+    }
+
+    webview.fullheight {
+      height: 100vh;
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar-toggle" id="toolbarToggle">⬇️ 显示工具栏</div>
+
+  <div class="toolbar" id="toolbar">
+    <div class="nav-group">
+      <button class="nav-btn" id="backBtn" disabled>←</button>
+      <button class="nav-btn" id="forwardBtn" disabled>→</button>
+      <button class="nav-btn" id="refreshBtn">⟳</button>
+    </div>
+    <div class="url-group">
+      <input type="text" class="url-input" id="urlInput" placeholder="输入网址..." value="https://www.apple.com">
+      <button class="btn" id="goBtn">前往</button>
+    </div>
+    <div class="opacity-control">
+      <label>透明度:</label>
+      <input type="range" class="opacity-slider" id="opacitySlider" min="30" max="100" value="100">
+      <span class="opacity-value" id="opacityValue">100%</span>
+    </div>
+    <div class="more-controls">
+      <button class="icon-btn" id="disguiseBtn" title="伪装模式 (代码界面)">💻</button>
+      <button class="icon-btn" id="alwaysOnTopBtn" title="窗口置顶">📌</button>
+      <button class="icon-btn" id="hideToolbarBtn" title="隐藏工具栏">⬆️</button>
+      <button class="icon-btn" id="helpBtn" title="帮助">❓</button>
+      <button class="toggle-btn" id="autoHideBtn" title="自动隐藏">👁️</button>
+    </div>
+  </div>
+
+  <div class="bookmarks" id="bookmarksBar">
+    <button class="add-bookmark-btn" id="addBookmarkBtn">+ 添加书签</button>
+  </div>
+  
+  <webview id="webview" src="https://www.apple.com"></webview>
+
+  <div class="disguise-overlay" id="disguiseOverlay">
+    <div class="code-header">src/services/UserService.js - MyPrivateRead - Visual Studio Code (按 Esc 切换)</div>
+    <div class="code-line"><span class="code-keyword">import</span> { <span class="code-function">validateUser</span>, <span class="code-function">hashPassword</span> } <span class="code-keyword">from</span> <span class="code-string">'./utils'</span>;</div>
+    <div class="code-line"><span class="code-keyword">import</span> { Database } <span class="code-keyword">from</span> <span class="code-string">'./database'</span>;</div>
+    <div class="code-line"></div>
+    <div class="code-line"><span class="code-comment">/**</span></div>
+    <div class="code-line"><span class="code-comment"> * User Service - Handles user authentication and management</span></div>
+    <div class="code-line"><span class="code-comment"> * @class UserService</span></div>
+    <div class="code-line"><span class="code-comment"> */</span></div>
+    <div class="code-line"><span class="code-keyword">class</span> <span class="code-function">UserService</span> {</div>
+    <div class="code-line">  <span class="code-keyword">constructor</span>() {</div>
+    <div class="code-line">    <span class="code-keyword">this</span>.db = <span class="code-keyword">new</span> <span class="code-function">Database</span>();</div>
+    <div class="code-line">    <span class="code-keyword">this</span>.cache = <span class="code-keyword">new</span> <span class="code-function">Map</span>();</div>
+    <div class="code-line">  }</div>
+    <div class="code-line"></div>
+    <div class="code-line">  <span class="code-comment">// Authenticate user with email and password</span></div>
+    <div class="code-line">  <span class="code-keyword">async</span> <span class="code-function">authenticate</span>(email, password) {</div>
+    <div class="code-line">    <span class="code-keyword">const</span> user = <span class="code-keyword">await</span> <span class="code-keyword">this</span>.db.<span class="code-function">findUserByEmail</span>(email);</div>
+    <div class="code-line">    </div>
+    <div class="code-line">    <span class="code-keyword">if</span> (!user) {</div>
+    <div class="code-line">      <span class="code-keyword">throw</span> <span class="code-keyword">new</span> <span class="code-function">Error</span>(<span class="code-string">'User not found'</span>);</div>
+    <div class="code-line">    }</div>
+    <div class="code-line"></div>
+    <div class="code-line">    <span class="code-keyword">const</span> hashedPassword = <span class="code-function">hashPassword</span>(password);</div>
+    <div class="code-line">    </div>
+    <div class="code-line">    <span class="code-keyword">if</span> (user.password !== hashedPassword) {</div>
+    <div class="code-line">      <span class="code-keyword">throw</span> <span class="code-keyword">new</span> <span class="code-function">Error</span>(<span class="code-string">'Invalid password'</span>);</div>
+    <div class="code-line">    }</div>
+    <div class="code-line"></div>
+    <div class="code-line">    <span class="code-keyword">return</span> {</div>
+    <div class="code-line">      id: user.id,</div>
+    <div class="code-line">      email: user.email,</div>
+    <div class="code-line">      name: user.name,</div>
+    <div class="code-line">      token: <span class="code-keyword">this</span>.<span class="code-function">generateToken</span>(user)</div>
+    <div class="code-line">    };</div>
+    <div class="code-line">  }</div>
+    <div class="code-line"></div>
+    <div class="code-line">  <span class="code-comment">// Generate JWT token for authenticated user</span></div>
+    <div class="code-line">  <span class="code-function">generateToken</span>(user) {</div>
+    <div class="code-line">    <span class="code-keyword">const</span> payload = { id: user.id, email: user.email };</div>
+    <div class="code-line">    <span class="code-keyword">return</span> jwt.<span class="code-function">sign</span>(payload, process.env.JWT_SECRET, { expiresIn: <span class="code-string">'24h'</span> });</div>
+    <div class="code-line">  }</div>
+    <div class="code-line">}</div>
+    <div class="code-line"></div>
+    <div class="code-line"><span class="code-keyword">export</span> <span class="code-keyword">default</span> UserService;</div>
+  </div>
+
+  <div class="blur-overlay" id="blurOverlay">
+    🔒 屏幕已锁定
+  </div>
+
+  <!-- 帮助文档页面 -->
+  <div class="help-overlay" id="helpOverlay">
+    <div class="help-content">
+      <h2 class="help-title">📖 使用指南</h2>
+      
+      <div class="help-section">
+        <h3>⌨️ 快捷键</h3>
+        <div class="help-item">
+          <span class="help-desc">老板键（隐藏/显示窗口）</span>
+          <span class="help-key">Ctrl + 空格</span>
+        </div>
+        <div class="help-item">
+          <span class="help-desc">伪装模式（代码界面）</span>
+          <span class="help-key">Esc</span>
+        </div>
+        <div class="help-item">
+          <span class="help-desc">退出帮助页面</span>
+          <span class="help-key">Esc</span>
+        </div>
+      </div>
+
+      <div class="help-section">
+        <h3>🎮 功能按钮</h3>
+        <div class="help-item">
+          <span class="help-desc">💻 伪装模式</span>
+          <span class="help-desc">切换到代码界面</span>
+        </div>
+        <div class="help-item">
+          <span class="help-desc">📌 窗口置顶</span>
+          <span class="help-desc">窗口始终在最上层</span>
+        </div>
+        <div class="help-item">
+          <span class="help-desc">⬆️ 隐藏工具栏</span>
+          <span class="help-desc">全屏浏览模式</span>
+        </div>
+        <div class="help-item">
+          <span class="help-desc">❓ 帮助</span>
+          <span class="help-desc">查看使用说明</span>
+        </div>
+        <div class="help-item">
+          <span class="help-desc">👁️ 自动隐藏</span>
+          <span class="help-desc">鼠标移开自动隐藏</span>
+        </div>
+      </div>
+
+      <div class="help-section">
+        <h3>💡 使用技巧</h3>
+        <div class="help-item">
+          <span class="help-desc">透明度调节</span>
+          <span class="help-desc">30% - 100%</span>
+        </div>
+        <div class="help-item">
+          <span class="help-desc">书签管理</span>
+          <span class="help-desc">右键删除书签</span>
+        </div>
+        <div class="help-item">
+          <span class="help-desc">自动静音</span>
+          <span class="help-desc">网页自动静音</span>
+        </div>
+        <div class="help-item">
+          <span class="help-desc">截图保护</span>
+          <span class="help-desc">截图时自动模糊</span>
+        </div>
+      </div>
+
+      <div class="help-note">按 Esc 键返回浏览</div>
+    </div>
+  </div>
+
+  <script>
+    const { ipcRenderer } = require('electron');
+    const webview = document.getElementById('webview');
+    const urlInput = document.getElementById('urlInput');
+    const goBtn = document.getElementById('goBtn');
+    const backBtn = document.getElementById('backBtn');
+    const forwardBtn = document.getElementById('forwardBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const opacitySlider = document.getElementById('opacitySlider');
+    const opacityValue = document.getElementById('opacityValue');
+    const autoHideBtn = document.getElementById('autoHideBtn');
+    const disguiseBtn = document.getElementById('disguiseBtn');
+    const alwaysOnTopBtn = document.getElementById('alwaysOnTopBtn');
+    const disguiseOverlay = document.getElementById('disguiseOverlay');
+    const blurOverlay = document.getElementById('blurOverlay');
+    const bookmarksContainer = document.getElementById('bookmarksBar');
+    const addBookmarkBtn = document.getElementById('addBookmarkBtn');
+    const hideToolbarBtn = document.getElementById('hideToolbarBtn');
+    const toolbar = document.getElementById('toolbar');
+    const bookmarksBar = document.getElementById('bookmarksBar');
+    const toolbarToggle = document.getElementById('toolbarToggle');
+    const helpBtn = document.getElementById('helpBtn');
+    const helpOverlay = document.getElementById('helpOverlay');
+    
+    let autoHideEnabled = false;
+    let alwaysOnTop = false;
+    let disguiseMode = false;
+    let toolbarHidden = false;
+    let helpMode = false;
+    let bookmarks = JSON.parse(localStorage.getItem('bookmarks') || '[]');
+    
+    function initBookmarks() {
+      bookmarks = [
+        { name: '小红书', url: 'https://www.xiaohongshu.com' },
+        { name: '微博', url: 'https://weibo.com' },
+        { name: '豆瓣', url: 'https://www.douban.com/group/explore' }
+      ];
+      saveBookmarks();
+      renderBookmarks();
+    }
+    
+    function renderBookmarks() {
+      const existingBookmarks = bookmarksContainer.querySelectorAll('.bookmark-btn');
+      existingBookmarks.forEach(btn => btn.remove());
+      
+      bookmarks.forEach((bookmark, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'bookmark-btn';
+        btn.textContent = bookmark.name;
+        btn.onclick = () => {
+          urlInput.value = bookmark.url;
+          loadURL();
+        };
+        btn.oncontextmenu = (e) => {
+          e.preventDefault();
+          if (confirm(`删除书签 "${bookmark.name}"?`)) {
+            bookmarks.splice(index, 1);
+            saveBookmarks();
+            renderBookmarks();
+          }
+        };
+        bookmarksContainer.insertBefore(btn, addBookmarkBtn);
+      });
+    }
+    
+    function saveBookmarks() {
+      localStorage.setItem('bookmarks', JSON.stringify(bookmarks));
+    }
+    
+    addBookmarkBtn.addEventListener('click', () => {
+      const name = prompt('书签名称:');
+      if (!name) return;
+      const url = prompt('网址:', urlInput.value);
+      if (!url) return;
+      bookmarks.push({ name, url });
+      saveBookmarks();
+      renderBookmarks();
+    });
+
+    function loadURL() {
+      let url = urlInput.value.trim();
+      if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        url = 'https://' + url;
+      }
+      webview.src = url;
+    }
+
+    goBtn.addEventListener('click', loadURL);
+    urlInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') loadURL();
+    });
+
+    backBtn.addEventListener('click', () => webview.goBack());
+    forwardBtn.addEventListener('click', () => webview.goForward());
+    refreshBtn.addEventListener('click', () => webview.reload());
+
+    webview.addEventListener('did-navigate', () => {
+      backBtn.disabled = !webview.canGoBack();
+      forwardBtn.disabled = !webview.canGoForward();
+      urlInput.value = webview.getURL();
+    });
+
+    webview.addEventListener('did-navigate-in-page', () => {
+      backBtn.disabled = !webview.canGoBack();
+      forwardBtn.disabled = !webview.canGoForward();
+      urlInput.value = webview.getURL();
+    });
+
+    opacitySlider.addEventListener('input', (e) => {
+      const opacity = e.target.value / 100;
+      opacityValue.textContent = e.target.value + '%';
+      ipcRenderer.send('set-opacity', opacity);
+    });
+
+    autoHideBtn.addEventListener('click', () => {
+      autoHideEnabled = !autoHideEnabled;
+      if (autoHideEnabled) {
+        autoHideBtn.classList.add('active');
+        autoHideBtn.title = '自动隐藏: 开启';
+      } else {
+        autoHideBtn.classList.remove('active');
+        autoHideBtn.title = '自动隐藏: 关闭';
+      }
+      ipcRenderer.send('toggle-auto-hide', autoHideEnabled);
+    });
+
+    disguiseBtn.addEventListener('click', () => {
+      disguiseMode = !disguiseMode;
+      if (disguiseMode) {
+        disguiseBtn.classList.add('active');
+        disguiseOverlay.classList.add('active');
+      } else {
+        disguiseBtn.classList.remove('active');
+        disguiseOverlay.classList.remove('active');
+      }
+    });
+
+    // 帮助按钮
+    helpBtn.addEventListener('click', () => {
+      helpMode = true;
+      helpOverlay.classList.add('active');
+    });
+
+    // 按 Esc 键处理：优先退出帮助模式，否则切换伪装模式
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (helpMode) {
+          // 如果帮助模式开启，退出帮助模式
+          helpMode = false;
+          helpOverlay.classList.remove('active');
+        } else {
+          // 否则切换伪装模式
+          disguiseMode = !disguiseMode;
+          if (disguiseMode) {
+            disguiseBtn.classList.add('active');
+            disguiseOverlay.classList.add('active');
+          } else {
+            disguiseBtn.classList.remove('active');
+            disguiseOverlay.classList.remove('active');
+          }
+        }
+      }
+      if (e.metaKey && e.shiftKey && ['3', '4', '5'].includes(e.key)) {
+        blurOverlay.classList.add('active');
+        setTimeout(() => {
+          blurOverlay.classList.remove('active');
+        }, 2000);
+      }
+    });
+
+    alwaysOnTopBtn.addEventListener('click', () => {
+      alwaysOnTop = !alwaysOnTop;
+      if (alwaysOnTop) {
+        alwaysOnTopBtn.classList.add('active');
+        alwaysOnTopBtn.title = '窗口置顶: 开启';
+      } else {
+        alwaysOnTopBtn.classList.remove('active');
+        alwaysOnTopBtn.title = '窗口置顶: 关闭';
+      }
+      ipcRenderer.send('toggle-always-on-top', alwaysOnTop);
+    });
+
+    hideToolbarBtn.addEventListener('click', () => {
+      toolbarHidden = !toolbarHidden;
+      if (toolbarHidden) {
+        hideToolbarBtn.classList.add('active');
+        hideToolbarBtn.textContent = '⬇️';
+        hideToolbarBtn.title = '显示工具栏';
+        toolbar.classList.add('hidden');
+        bookmarksBar.classList.add('hidden');
+        toolbarToggle.classList.add('visible');
+        webview.classList.add('fullheight');
+      } else {
+        hideToolbarBtn.classList.remove('active');
+        hideToolbarBtn.textContent = '⬆️';
+        hideToolbarBtn.title = '隐藏工具栏';
+        toolbar.classList.remove('hidden');
+        bookmarksBar.classList.remove('hidden');
+        toolbarToggle.classList.remove('visible');
+        webview.classList.remove('fullheight');
+      }
+    });
+
+    toolbarToggle.addEventListener('click', () => {
+      toolbarHidden = false;
+      hideToolbarBtn.classList.remove('active');
+      hideToolbarBtn.textContent = '⬆️';
+      hideToolbarBtn.title = '隐藏工具栏';
+      toolbar.classList.remove('hidden');
+      bookmarksBar.classList.remove('hidden');
+      toolbarToggle.classList.remove('visible');
+      webview.classList.remove('fullheight');
+    });
+
+    webview.addEventListener('did-start-loading', () => {
+      webview.setAudioMuted(true);
+    });
+
+    initBookmarks();
+  </script>
+</body>
+</html>

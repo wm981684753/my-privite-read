@@ -1,0 +1,29 @@
+{
+  "name": "myprivateread",
+  "version": "1.0.0",
+  "description": "MyPrivateRead - 私密阅读浏览器",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --mac",
+    "release": "bash scripts/create-release.sh"
+  },
+  "keywords": ["browser", "transparent", "private", "read"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.1"
+  },
+  "build": {
+    "appId": "com.myprivateread.app",
+    "productName": "MyPrivateRead",
+    "mac": {
+      "category": "public.app-category.utilities",
+      "target": ["dmg"],
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
+    }
+  }
+}
